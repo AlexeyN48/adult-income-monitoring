@@ -1,0 +1,6 @@
+{
+  "age": 26, "workclass": "Self-emp-not-inc", "fnlwgt": 201579,
+  "education": "5th-6th", "education-num": 3, "marital-status": "Never-married",
+  "occupation": "Prof-specialty", "relationship": "Unmarried", "race": "White",
+  "capital-gain": 0, "capital-loss": 0, "hours-per-week": 14, "native-country": "Mexico"
+}
