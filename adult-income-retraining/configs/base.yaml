@@ -1,0 +1,23 @@
+project:
+  random_seed: 42
+paths:
+  raw_data: data/raw
+  processed_data: data/processed
+  model: models/model_a.cbm
+  reports: reports
+data:
+  target_column: income
+  positive_label: ">50K"
+model:
+  iterations: 400
+  depth: 6
+  learning_rate: 0.08
+  early_stopping_rounds: 60
+scenario:
+  age_delta: 5
+batches:
+  retraining_fraction: 0.6
+automl:
+  algorithms: [lr, rf, lightgbm, gbc]
+  folds: 5
+  train_fraction: 0.8
