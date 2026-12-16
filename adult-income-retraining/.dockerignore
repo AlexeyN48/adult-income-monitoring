@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!adult_retraining/
+!adult_retraining/*.py
+!configs/
+!configs/*.yaml
+!configs/*.json
+!checks/
+!checks/*.py

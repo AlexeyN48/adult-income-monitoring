@@ -1,0 +1,81 @@
+name: adult-income-retraining
+services:
+  model:
+    image: adult-income-retraining-model
+    build: .
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./reports:/app/reports
+  mlflow:
+    image: adult-income-retraining-model
+    entrypoint: [mlflow, server]
+    command:
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      - --backend-store-uri=sqlite:////mlflow/tracking.db
+      - --serve-artifacts
+      - --artifacts-destination=/mlflow/artifacts
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow-store:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  automl:
+    image: adult-income-retraining-model
+    entrypoint: [gunicorn]
+    command: ["--bind=0.0.0.0:8000", "--workers=1", "--timeout=1100", "adult_retraining.worker:app"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data:ro
+      - ./models:/app/models:ro
+      - ./reports:/app/reports:ro
+  router:
+    image: adult-income-retraining-model
+    entrypoint: [gunicorn]
+    command: ["--bind=0.0.0.0:8000", "--workers=1", "--timeout=120", "adult_retraining.router:app"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ROUTER_PORT:-8086}:8000"
+    volumes:
+      - ./reports:/app/reports
+  airflow:
+    image: apache/airflow:2.10.5-python3.11
+    profiles: [tools]
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+      ADULT_AUTOML_URL: http://automl:8000
+    depends_on:
+      automl:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8085}:8080"
+    volumes:
+      - airflow-home:/opt/airflow
+      - ./dags:/opt/airflow/dags:ro
+      - ./data/processed:/opt/airflow/data/processed:ro
+      - ./reports:/opt/airflow/reports
+
+volumes:
+  airflow-home:
+  mlflow-store:
